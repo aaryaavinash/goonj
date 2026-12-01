@@ -22,6 +22,7 @@ import { memo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { usePlayer, usePlayerProgress } from '../../services/player/PlayerContext';
 import { formatDuration } from '../../utils/format';
+import { AmbientLightLayer } from '../ambient/AmbientLightLayer';
 import { Artwork } from '../common/Artwork';
 
 export const BottomPlayer = memo(function BottomPlayer() {
@@ -95,17 +96,19 @@ export const BottomPlayer = memo(function BottomPlayer() {
 
       <footer
         aria-label="Persistent music player"
-        className="border-t border-zinc-200 dark:border-[#282E33] bg-white/95 dark:bg-[#0B0E11]/95 backdrop-blur-xl"
+        className="relative overflow-hidden border-t border-zinc-200 dark:border-[#282E33] bg-white/90 dark:bg-[#0B0E11]/88 backdrop-blur-xl"
       >
+        <AmbientLightLayer variant="bottom-player" />
+
         {/* Mobile ultra-thin progress indicator */}
-        <div className="md:hidden h-0.5 w-full bg-zinc-200 dark:bg-[#282E33]">
+        <div className="relative z-10 md:hidden h-0.5 w-full bg-zinc-200 dark:bg-[#282E33]">
           <div
             className="h-full bg-[#B7FF3C] transition-[width] duration-150"
             style={{ width: `${progressPct}%` }}
           />
         </div>
 
-        <div className="px-3 sm:px-5 h-[68px] md:h-[82px] grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(220px,1fr)_minmax(340px,1.5fr)_minmax(220px,1fr)] items-center gap-3 md:gap-4">
+        <div className="relative z-10 px-3 sm:px-5 h-[68px] md:h-[82px] grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(220px,1fr)_minmax(340px,1.5fr)_minmax(220px,1fr)] items-center gap-3 md:gap-4">
           {/* Left: Track artwork, title, artist, like */}
           <div className="flex items-center gap-3 min-w-0">
             <Link to="/now-playing" className="shrink-0">

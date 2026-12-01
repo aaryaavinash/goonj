@@ -27,6 +27,8 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AmbientLightControls } from '../components/ambient/AmbientLightControls';
+import { AmbientLightLayer } from '../components/ambient/AmbientLightLayer';
 import { Artwork } from '../components/common/Artwork';
 import { EmptyState } from '../components/common/EmptyState';
 import { LyricsControlsBar } from '../components/lyrics/LyricsControlsBar';
@@ -559,22 +561,8 @@ export function NowPlaying({ onAddToPlaylist }: { onAddToPlaylist: (track: Track
       ref={stageRef}
       className="relative rounded-2xl border border-zinc-200 dark:border-[#282E33] bg-[#080A0C] text-white overflow-hidden min-h-[calc(100vh-110px)] lg:h-[calc(100vh-92px)] flex flex-col select-none"
     >
-      {/* Dynamic Blurred Album Artwork Backdrop */}
-      {currentTrack.artworkUrl ? (
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <img
-            src={currentTrack.artworkUrl}
-            alt=""
-            className={`w-full h-full object-cover scale-125 blur-3xl opacity-45 transition-transform duration-1000 ${
-              isPlaying && !reducedMotion ? 'scale-[1.32]' : 'scale-125'
-            }`}
-          />
-          <div className="absolute inset-0 bg-gradient-to-br from-[#080A0C]/75 via-[#080A0C]/65 to-[#050708]/95" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_28%_40%,rgba(183,255,60,0.06),transparent_55%)]" />
-        </div>
-      ) : (
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#15191D] via-[#080A0C] to-[#050608]" />
-      )}
+      {/* Ambient Light Fullscreen Atmospheric Stage */}
+      <AmbientLightLayer variant="fullscreen" />
 
       {/* Top Minimal Header */}
       <header className="relative z-20 flex items-center justify-between gap-3 px-4 sm:px-8 py-3.5 border-b border-white/10 bg-black/20 backdrop-blur-md">
@@ -599,6 +587,8 @@ export function NowPlaying({ onAddToPlaylist }: { onAddToPlaylist: (track: Track
         </div>
 
         <div className="flex items-center gap-2">
+          <AmbientLightControls />
+
           <button
             type="button"
             onClick={() => setShowMobileControls((v) => !v)}

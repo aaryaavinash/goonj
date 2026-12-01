@@ -1,8 +1,26 @@
 import { APP_CONFIG } from '../../config/appConfig';
+import type { AmbientSettings } from '../../types/ambient';
 import { PlayerPreferences, Playlist, RepeatMode, Track } from '../../types/music';
 import { db, SavedQueueState, toPlaylistModel, UserPlaylistRecord } from '../db';
 
 const PREFS_KEY = 'melodyx_preferences_v1';
+
+export const DEFAULT_AMBIENT_SETTINGS: AmbientSettings = {
+  enabled: true,
+  mode: 'artwork',
+  performance: 'balanced',
+  intensity: 0.72,
+  brightness: 1.0,
+  blur: 72,
+  audioReactive: true,
+  bassSensitivity: 1.1,
+  midSensitivity: 0.95,
+  trebleSensitivity: 0.85,
+  animationSpeed: 1.0,
+  autoArtworkColors: true,
+  manualColor: '#54E68A',
+  particlesEnabled: false,
+};
 
 export const DEFAULT_PREFERENCES: PlayerPreferences = {
   theme: 'dark',
@@ -16,13 +34,22 @@ export const DEFAULT_PREFERENCES: PlayerPreferences = {
   lyricsAlignment: 'left',
   showTranslation: true,
   showRomanization: true,
+  ambient: DEFAULT_AMBIENT_SETTINGS,
 };
 
 export function loadPreferences(): PlayerPreferences {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return DEFAULT_PREFERENCES;
-    return { ...DEFAULT_PREFERENCES, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw) as Partial<PlayerPreferences>;
+    return {
+      ...DEFAULT_PREFERENCES,
+      ...parsed,
+      ambient: {
+        ...DEFAULT_AMBIENT_SETTINGS,
+        ...(parsed.ambient ?? {}),
+      },
+    };
   } catch {
     return DEFAULT_PREFERENCES;
   }

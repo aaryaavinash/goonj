@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Database, ExternalLink, Mic2, Monitor, Moon, Sun, Trash2, Volume2, XCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { AmbientLightSettings } from '../components/ambient/AmbientLightSettings';
 import {
   clearAllUserPlaylists,
   clearBrowserMetadataCache,
@@ -18,6 +20,16 @@ import type { RepeatMode, ThemePreference } from '../types/music';
 export function Settings() {
   const { preferences, updatePreferences, resetAllLiked } = usePlayer();
   const [notice, setNotice] = useState<string | null>(null);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.hash === '#ambient-light') {
+      const target = document.getElementById('ambient-light');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, [location.hash]);
 
   const { data: providerData, isLoading: loadingProviders } = useQuery({
     queryKey: ['provider-statuses'],
@@ -219,6 +231,9 @@ export function Settings() {
           </button>
         </div>
       </section>
+
+      {/* Ambient Light System */}
+      <AmbientLightSettings />
 
       {/* Storage & Cache */}
       <section className="rounded-2xl border border-zinc-200 dark:border-[#282E33] bg-white dark:bg-[#15191D] p-6 space-y-4">

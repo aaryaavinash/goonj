@@ -3,19 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import path from 'path';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
-let db: DatabaseSync;
-
-try {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  db = new DatabaseSync(path.join(DATA_DIR, 'music_cache.sqlite'));
-} catch {
-  db = new DatabaseSync(':memory:');
-}
-
-db.exec(`
-  PRAGMA journal_mode = WAL;
+const SCHEMA_SQL = `
   CREATE TABLE IF NOT EXISTS api_cache (
     cache_key TEXT PRIMARY KEY,
     provider TEXT NOT NULL,
@@ -64,7 +52,20 @@ db.exec(`
     details TEXT,
     created_at INTEGER NOT NULL
   );
-`);
+`;
+
+let db: DatabaseSync;
+
+try {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  db = new DatabaseSync(path.join(DATA_DIR, 'music_cache.sqlite'));
+  db.exec(`PRAGMA journal_mode = WAL;\n${SCHEMA_SQL}`);
+} catch {
+  db = new DatabaseSync(':memory:');
+  db.exec(SCHEMA_SQL);
+}
 
 const getCacheStmt = db.prepare(
   'SELECT data, expires_at FROM api_cache WHERE cache_key = ?'

@@ -112,6 +112,8 @@ export interface HomeFeedData {
   providerStatuses: ProviderStatus[];
 }
 
+import type { AmbientSettings } from './ambient';
+
 export type RepeatMode = 'off' | 'all' | 'one';
 export type ThemePreference = 'dark' | 'light' | 'system';
 
@@ -127,4 +129,5 @@ export interface PlayerPreferences {
   lyricsAlignment?: 'left' | 'center';
   showTranslation?: boolean;
   showRomanization?: boolean;
+  ambient?: AmbientSettings;
 }

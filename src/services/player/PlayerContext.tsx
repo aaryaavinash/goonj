@@ -10,6 +10,7 @@ import {
 } from 'react';
 import {
   clearLikedSongs as dbClearLikedSongs,
+  DEFAULT_AMBIENT_SETTINGS,
   getLikedSongs,
   loadPreferences,
   loadQueueState,
@@ -72,6 +73,8 @@ interface PlayerContextValue {
   updatePreferences: (patch: Partial<PlayerPreferences>) => void;
   selectOutputDevice: (deviceId: string) => Promise<void>;
   resetAllLiked: () => Promise<void>;
+  ensureAudioAnalyser: () => { analyser: AnalyserNode; context: AudioContext } | null;
+  resumeAudioAnalysis: () => void;
 }
 
 const PlayerContext = createContext<PlayerContextValue | null>(null);
@@ -499,7 +502,17 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const updatePreferences = useCallback((patch: Partial<PlayerPreferences>) => {
     setPreferences((prev) => {
-      const next = { ...prev, ...patch };
+      const next: PlayerPreferences = {
+        ...prev,
+        ...patch,
+        ambient: patch.ambient
+          ? {
+              ...DEFAULT_AMBIENT_SETTINGS,
+              ...(prev.ambient ?? {}),
+              ...patch.ambient,
+            }
+          : prev.ambient,
+      };
       savePreferences(next);
       if (patch.theme) applyThemeToDocument(patch.theme);
       if (typeof patch.defaultVolume === 'number') {
@@ -517,6 +530,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (ok) {
       setSelectedOutputId(deviceId);
     }
+  }, []);
+
+  const ensureAudioAnalyser = useCallback(() => {
+    return engineRef.current?.ensureAnalyser() ?? null;
+  }, []);
+
+  const resumeAudioAnalysis = useCallback(() => {
+    engineRef.current?.resumeAudioContext();
   }, []);
 
   const value = useMemo<PlayerContextValue>(
@@ -561,6 +582,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       updatePreferences,
       selectOutputDevice,
       resetAllLiked,
+      ensureAudioAnalyser,
+      resumeAudioAnalysis,
     }),
     [
       currentTrack,
@@ -603,6 +626,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       updatePreferences,
       selectOutputDevice,
       resetAllLiked,
+      ensureAudioAnalyser,
+      resumeAudioAnalysis,
     ]
   );
 

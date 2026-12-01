@@ -7,6 +7,7 @@ MelodyX is a free, ad-free, open music streaming web application built with Reac
 - **100% Free & Open**: Zero login screens, zero ads, zero artificial playback limits.
 - **Real Audio & Metadata**: Powered by Audius (full-length independent audio streams), Apple iTunes Search (metadata + official 30-second AAC previews), optional Jamendo Creative Commons tracks, and MusicBrainz + Cover Art Archive metadata.
 - **Cinematic Full-Screen Lyrics Engine**: 60 FPS word-by-word (`TTML`, `LRCLIB RichSync`, `Enhanced LRC`), line-by-line (`LRC`), and plain lyrics across **Cinematic**, **Karaoke**, and **Minimal** modes powered by BetterLyrics, LRCLIB, KuGou, and optional self-hosted providers.
+- **Adaptive Ambient Light System**: Artwork color extraction, Web Audio `AnalyserNode` reactivity (bass/mid/treble), **Artwork**, **Reactive**, **Minimal**, and **Cinematic** lighting modes, and `High` / `Balanced` / `Battery Saver` performance presets across the app, bottom player, and fullscreen lyrics view.
 - **Persistent Multi-Page Playback**: Audio runs inside a global `AudioEngine` and `PlayerContext` so music continues uninterrupted while opening fullscreen lyrics or browsing across routes.
 - **Privacy-First Local Library**: Liked songs, custom playlists, listening history, search history, queue state, per-track lyrics sync offsets, and user preferences are persisted locally in the browser via IndexedDB and `localStorage`.
 - **Fast Caching Proxy**: An Express backend (`server.ts`) deduplicates concurrent upstream requests and caches normalized responses in SQLite (`data/music_cache.sqlite`).
@@ -66,3 +67,8 @@ Detailed engineering documentation lives in `/docs`:
 - [Fullscreen Lyrics Player](docs/FULLSCREEN_PLAYER.md)
 - [Lyrics Caching & Storage](docs/LYRICS_CACHE.md)
 - [Lyrics Backend API](docs/LYRICS_API.md)
+- [Ambient Light System](docs/AMBIENT_LIGHT.md)
+- [Ambient Light Architecture](docs/AMBIENT_LIGHT_ARCHITECTURE.md)
+- [Ambient Light Settings](docs/AMBIENT_LIGHT_SETTINGS.md)
+- [Ambient Light Performance](docs/AMBIENT_LIGHT_PERFORMANCE.md)
+- [Ambient Light Troubleshooting](docs/AMBIENT_LIGHT_TROUBLESHOOTING.md)

@@ -3,6 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AmbientLightLayer } from './components/ambient/AmbientLightLayer';
 import { PlaylistPickerModal } from './components/common/PlaylistPickerModal';
 import { CardSkeletonGrid } from './components/common/Skeleton';
 import { BottomPlayer } from './components/layout/BottomPlayer';
@@ -11,6 +12,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { Topbar } from './components/layout/Topbar';
 import { useLenisScroll } from './hooks/useLenisScroll';
 import { Home } from './pages/Home';
+import { AmbientLightProvider } from './services/ambient/AmbientLightProvider';
 import { PlayerProvider, usePlayer } from './services/player/PlayerContext';
 import type { Track } from './types/music';
 
@@ -112,11 +114,14 @@ function AppShell() {
   }, []);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-zinc-50 dark:bg-[#080A0C] text-zinc-900 dark:text-white">
-      <Sidebar />
+    <div className="relative flex h-screen w-full overflow-hidden bg-zinc-50 dark:bg-[#080A0C] text-zinc-900 dark:text-white">
+      <AmbientLightLayer variant="app-backdrop" />
 
-      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        <Topbar />
+      <div className="relative z-10 flex h-full w-full min-w-0">
+        <Sidebar />
+
+        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+          <Topbar />
 
         <main
           ref={scrollWrapperRef}
@@ -180,6 +185,7 @@ function AppShell() {
             </AnimatePresence>
           </div>
         </main>
+        </div>
       </div>
 
       <BottomPlayer />
@@ -215,9 +221,11 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
         <PlayerProvider>
-          <BrowserRouter>
-            <AppShell />
-          </BrowserRouter>
+          <AmbientLightProvider>
+            <BrowserRouter>
+              <AppShell />
+            </BrowserRouter>
+          </AmbientLightProvider>
         </PlayerProvider>
       </QueryClientProvider>
     </MotionConfig>

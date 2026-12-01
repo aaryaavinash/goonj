@@ -9,11 +9,19 @@ export interface AudioEngineCallbacks {
 export class AudioEngine {
   private audio: HTMLAudioElement;
   private callbacks: AudioEngineCallbacks;
+  private audioCtx: AudioContext | null = null;
+  private mediaSource: MediaElementAudioSourceNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private corsFallbackAttempted = false;
+  private corsBlockedForCurrent = false;
+  private lastLoadedUrl = '';
+  private webAudioFailed = false;
 
   constructor(callbacks: AudioEngineCallbacks) {
     this.callbacks = callbacks;
     this.audio = new Audio();
     this.audio.preload = 'metadata';
+    this.audio.crossOrigin = 'anonymous';
 
     this.audio.addEventListener('timeupdate', () => {
       this.callbacks.onTimeUpdate(
@@ -40,6 +48,9 @@ export class AudioEngine {
     this.audio.addEventListener('playing', () => {
       this.callbacks.onBufferingChange(false);
       this.callbacks.onPlayStateChange(true);
+      if (this.audioCtx && this.audioCtx.state === 'suspended') {
+        void this.audioCtx.resume().catch(() => {});
+      }
     });
 
     this.audio.addEventListener('pause', () => {
@@ -52,6 +63,26 @@ export class AudioEngine {
     });
 
     this.audio.addEventListener('error', () => {
+      // If a third-party audio stream rejects crossOrigin="anonymous", retry cleanly without CORS
+      // (provided MediaElementSource hasn't locked the element yet) so Ambient Light never breaks playback.
+      if (
+        this.audio.crossOrigin === 'anonymous' &&
+        !this.corsFallbackAttempted &&
+        !this.mediaSource &&
+        this.lastLoadedUrl
+      ) {
+        this.corsFallbackAttempted = true;
+        this.corsBlockedForCurrent = true;
+        const resumeAt = this.audio.currentTime || 0;
+        this.audio.removeAttribute('crossorigin');
+        this.audio.crossOrigin = null;
+        this.audio.src = this.lastLoadedUrl;
+        this.audio.load();
+        if (resumeAt > 0) this.audio.currentTime = resumeAt;
+        void this.audio.play().catch(() => {});
+        return;
+      }
+
       this.callbacks.onBufferingChange(false);
       this.callbacks.onPlayStateChange(false);
       const code = this.audio.error?.code;
@@ -69,6 +100,13 @@ export class AudioEngine {
 
   public async loadAndPlay(url: string, startAtSec = 0): Promise<void> {
     this.callbacks.onBufferingChange(true);
+    this.lastLoadedUrl = url;
+    this.corsFallbackAttempted = false;
+    this.corsBlockedForCurrent = false;
+    // Only set crossOrigin="anonymous" if mediaSource is not bound or stream supports CORS
+    if (!this.mediaSource) {
+      this.audio.crossOrigin = 'anonymous';
+    }
     this.audio.src = url;
     this.audio.load();
     if (startAtSec > 0) {
@@ -78,26 +116,93 @@ export class AudioEngine {
       await this.audio.play();
     } catch (err) {
       this.callbacks.onBufferingChange(false);
-      // Autoplay policy or aborted play errors are handled cleanly
       if (err instanceof DOMException && err.name === 'NotAllowedError') {
         this.callbacks.onError('Browser blocked playback before interaction. Click Play to start.');
       } else if (err instanceof DOMException && err.name === 'AbortError') {
         // Track switched rapidly; ignore abort
-      } else {
+      } else if (!this.corsFallbackAttempted) {
         this.callbacks.onError('Failed to start audio playback.');
       }
     }
   }
 
   public loadOnly(url: string, startAtSec = 0): void {
+    this.lastLoadedUrl = url;
+    this.corsFallbackAttempted = false;
+    this.corsBlockedForCurrent = false;
+    if (!this.mediaSource) {
+      this.audio.crossOrigin = 'anonymous';
+    }
     this.audio.src = url;
     if (startAtSec > 0) {
       this.audio.currentTime = startAtSec;
     }
   }
 
+  /**
+   * Lazily initializes a single Web Audio API AnalyserNode connected to the existing
+   * HTMLAudioElement without duplicating audio pipelines or disrupting playback.
+   */
+  public ensureAnalyser(): {
+    analyser: AnalyserNode;
+    context: AudioContext;
+  } | null {
+    if (this.webAudioFailed || this.corsBlockedForCurrent) return null;
+    if (this.analyser && this.audioCtx) {
+      if (this.audioCtx.state === 'suspended' && !this.audio.paused) {
+        void this.audioCtx.resume().catch(() => {});
+      }
+      return { analyser: this.analyser, context: this.audioCtx };
+    }
+
+    if (typeof window === 'undefined') return null;
+    const AudioCtxCtor =
+      window.AudioContext ||
+      (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtxCtor) {
+      this.webAudioFailed = true;
+      return null;
+    }
+
+    try {
+      const ctx = new AudioCtxCtor();
+      const source = ctx.createMediaElementSource(this.audio);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.84;
+
+      source.connect(analyser);
+      analyser.connect(ctx.destination);
+
+      this.audioCtx = ctx;
+      this.mediaSource = source;
+      this.analyser = analyser;
+
+      if (ctx.state === 'suspended' && !this.audio.paused) {
+        void ctx.resume().catch(() => {});
+      }
+      return { analyser, context: ctx };
+    } catch {
+      this.webAudioFailed = true;
+      return null;
+    }
+  }
+
+  public getAnalyserNode(): AnalyserNode | null {
+    return this.analyser;
+  }
+
+  public resumeAudioContext(): void {
+    if (this.audioCtx && this.audioCtx.state === 'suspended') {
+      void this.audioCtx.resume().catch(() => {});
+    }
+  }
+
   public async play(): Promise<void> {
     if (!this.audio.src) return;
+    if (this.audioCtx && this.audioCtx.state === 'suspended') {
+      void this.audioCtx.resume().catch(() => {});
+    }
     try {
       await this.audio.play();
     } catch {
@@ -159,5 +264,17 @@ export class AudioEngine {
     this.audio.pause();
     this.audio.removeAttribute('src');
     this.audio.load();
+    try {
+      this.mediaSource?.disconnect();
+      this.analyser?.disconnect();
+      if (this.audioCtx && this.audioCtx.state !== 'closed') {
+        void this.audioCtx.close().catch(() => {});
+      }
+    } catch {
+      // Ignore cleanup errors
+    }
+    this.mediaSource = null;
+    this.analyser = null;
+    this.audioCtx = null;
   }
 }
