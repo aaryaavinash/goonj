@@ -1,0 +1,6 @@
+{
+  "name": "Cadenza",
+  "description": "Curated browser listening room and high-fidelity web audio player with equalizer, live spectrum visualizer, playlists, and local audio file playback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
